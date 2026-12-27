@@ -85,19 +85,22 @@ WHERE
 
 -- 2.5 Count records containing invalid numerical values
 SELECT
-    COUNT(*) AS Invalid_Records
+    Student_ID,
+    Name,
+    Maths_Marks,
+    Physics_Marks,
+    Programming_Marks,
+    Total_Marks,
+    Percentage
+
 FROM student_records
+
 WHERE
-    Attendance_Percentage < 0
-    OR Attendance_Percentage > 100
-    OR Maths_Marks < 0
-    OR Maths_Marks > 100
-    OR Physics_Marks < 0
-    OR Physics_Marks > 100
-    OR Programming_Marks < 0
-    OR Programming_Marks > 100
-    OR Percentage < 0
-    OR Percentage > 100;
+    Total_Marks <> (
+        Maths_Marks + Physics_Marks + Programming_Marks
+    )
+
+    OR Percentage <> ROUND(Total_Marks / 3, 2);
 
 
 -- ============================================================
@@ -236,13 +239,16 @@ ORDER BY Attendance_Percentage DESC;
 --     the average academic percentage in each group.
 SELECT
     CASE
+        WHEN Attendance_Percentage IS NULL THEN 'Missing Data'
         WHEN Attendance_Percentage < 60 THEN 'Below 60%'
         WHEN Attendance_Percentage < 75 THEN '60% to <75%'
         WHEN Attendance_Percentage < 90 THEN '75% to <90%'
         ELSE '90% and Above'
     END AS Attendance_Group,
-    COUNT(*) AS Student_Count,
-    AVG(Percentage) AS Average_Percentage
+
+    COUNT(*) AS Total_Students,
+    ROUND(AVG(Percentage), 2) AS Average_Percentage
+
 FROM student_records
 GROUP BY Attendance_Group
 ORDER BY Average_Percentage DESC;
@@ -260,29 +266,41 @@ SELECT
     Name,
     Branch,
     Percentage,
+
     CASE
+        WHEN Percentage IS NULL THEN 'Missing Data'
         WHEN Percentage >= 90 THEN 'Excellent'
         WHEN Percentage >= 80 THEN 'Very Good'
         WHEN Percentage >= 70 THEN 'Good'
         WHEN Percentage >= 60 THEN 'Average'
         ELSE 'Needs Improvement'
     END AS Performance_Category
+
 FROM student_records
 ORDER BY Percentage DESC;
 
 -- 6.2 Count students in each performance category
 SELECT
+    Student_ID,
+    Name,
+    Branch,
+    Attendance_Percentage,
+    Percentage,
+
     CASE
-        WHEN Percentage >= 90 THEN 'Excellent'
-        WHEN Percentage >= 80 THEN 'Very Good'
-        WHEN Percentage >= 70 THEN 'Good'
-        WHEN Percentage >= 60 THEN 'Average'
-        ELSE 'Needs Improvement'
-    END AS Performance_Category,
-    COUNT(*) AS Student_Count
+        WHEN Percentage IS NULL
+             OR Attendance_Percentage IS NULL
+            THEN 'Incomplete Data'
+
+        WHEN Percentage < 60
+             OR Attendance_Percentage < 75
+            THEN 'Needs Academic Support'
+
+        ELSE 'No Immediate Support Required'
+    END AS Support_Status
+
 FROM student_records
-GROUP BY Performance_Category
-ORDER BY Student_Count DESC;
+ORDER BY Support_Status, Percentage ASC;
 
 -- 6.3 Identify students who may need academic support
 --     Students qualify if their percentage is below 60
